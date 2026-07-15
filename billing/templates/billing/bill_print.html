@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Receipt #{{ bill.bill_number }}</title>
+<style>
+
+    body {
+        font-family: "Courier New", monospace;
+        width: 300px;
+        margin: 20px auto;
+        font-size: 13px;
+        color: #000;
+    }
+
+    h2, h4 {
+        text-align: center;
+        margin: 4px 0;
+    }
+
+    hr {
+        border: none;
+        border-top: 1px dashed #000;
+    }
+
+    table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 12px;
+    }
+
+    td, th {
+        padding: 2px 0;
+    }
+
+    .right {
+        text-align: right;
+    }
+
+    .totals p {
+        margin: 2px 0;
+    }
+
+    .no-print {
+        text-align: center;
+        margin-top: 15px;
+    }
+
+    .no-print button, .no-print a {
+        font-family: Arial, sans-serif;
+        padding: 8px 14px;
+        margin: 4px;
+        border: none;
+        border-radius: 5px;
+        cursor: pointer;
+        text-decoration: none;
+        display: inline-block;
+    }
+
+    .btn-print { background:#212529; color:#fff; }
+    .btn-thermal { background:#198754; color:#fff; }
+    .btn-back { background:#6c757d; color:#fff; }
+
+    @media print {
+        .no-print { display: none; }
+        body { width: auto; margin: 0; }
+    }
+
+</style>
+</head>
+<body>
+
+    <h2>{{ restaurant_name }}</h2>
+    <h4>
+        {% if bill.takeaway %}Take Away{% elif bill.table %}Table {{ bill.table.table_number }}{% endif %}
+    </h4>
+
+    <hr>
+
+    <p>
+        Bill No: {{ bill.bill_number }}<br>
+        Date: {{ bill.created_at|date:"d M Y, H:i" }}
+    </p>
+
+    <hr>
+
+    <table>
+        <tr>
+            <th style="text-align:left;">Item</th>
+            <th>Qty</th>
+            <th class="right">Amt</th>
+        </tr>
+        {% for bill_item in bill.items.all %}
+        <tr>
+            <td>{{ bill_item.item.name|default:"Deleted Item" }}</td>
+            <td style="text-align:center;">{{ bill_item.quantity }}</td>
+            <td class="right">{{ bill_item.total }}</td>
+        </tr>
+        {% endfor %}
+    </table>
+
+    <hr>
+
+    <div class="totals">
+        <p>Subtotal: ₹ {{ bill.subtotal }}</p>
+        <p>GST: ₹ {{ bill.gst }}</p>
+        <p>Discount: ₹ {{ bill.discount }}</p>
+        <p><strong>Grand Total: ₹ {{ bill.grand_total }}</strong></p>
+    </div>
+
+    <hr>
+
+    <div class="totals">
+        <p>Cash: ₹ {{ bill.cash_amount }}</p>
+        <p>UPI: ₹ {{ bill.upi_amount }}</p>
+        <p>Card: ₹ {{ bill.card_amount }}</p>
+        <p>Paid: ₹ {{ bill.total_paid }}</p>
+        <p>Balance: ₹ {{ bill.balance }}</p>
+        <p>Change: ₹ {{ bill.change }}</p>
+    </div>
+
+    <hr>
+
+    <p style="text-align:center;">Thank you, visit again!</p>
+
+    <div class="no-print">
+
+        <button class="btn-print" onclick="window.print()">🖨 Browser Print</button>
+
+        <form method="POST" action="{% url 'print_bill' bill.bill_number %}" style="display:inline;">
+            {% csrf_token %}
+            <button type="submit" class="btn-thermal">🧾 Print to Thermal Printer</button>
+        </form>
+
+        <a class="btn-back" href="{% url 'bill_detail' bill.bill_number %}">Back</a>
+
+    </div>
+
+</body>
+</html>

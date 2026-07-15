@@ -1,0 +1,154 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<h3 class="mb-3">Dashboard</h3>
+
+<div class="row g-3 mb-4">
+
+    <div class="col-md-3">
+        <div class="card shadow p-3">
+            <h6 class="text-muted">Today's Sales</h6>
+            <h4 class="text-success">₹ {{ todays_sales }}</h4>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="card shadow p-3">
+            <h6 class="text-muted">Number of Bills</h6>
+            <h4>{{ number_of_bills }}</h4>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="card shadow p-3">
+            <h6 class="text-muted">Total Customers</h6>
+            <h4>{{ total_customers }}</h4>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="card shadow p-3">
+            <h6 class="text-muted">Total Orders</h6>
+            <h4>{{ total_orders }}</h4>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <a href="{% url 'pending_bills' %}" class="text-decoration-none">
+        <div class="card shadow p-3">
+            <h6 class="text-muted">Pending Orders</h6>
+            <h4 class="text-danger">{{ pending_orders }}</h4>
+        </div>
+        </a>
+    </div>
+
+    <div class="col-md-3">
+        <div class="card shadow p-3">
+            <h6 class="text-muted">Today's Revenue</h6>
+            <h4 class="text-success">₹ {{ todays_revenue }}</h4>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="card shadow p-3">
+            <h6 class="text-muted">Average Bill Value</h6>
+            <h4>₹ {{ average_bill_value|floatformat:2 }}</h4>
+        </div>
+    </div>
+
+</div>
+
+<div class="row g-3 mb-4">
+
+    <div class="col-md-6">
+        <div class="card shadow p-3">
+            <h6>Top Selling Items (Today)</h6>
+            <table class="table table-sm">
+                <thead>
+                <tr><th>Item</th><th>Qty Sold</th></tr>
+                </thead>
+                <tbody>
+                {% for row in top_items %}
+                <tr>
+                    <td>{{ row.item__name|default:"Deleted Item" }}</td>
+                    <td>{{ row.total_qty }}</td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="2" class="text-center">No sales yet today.</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <div class="card shadow p-3">
+            <h6 class="text-center">Payment Method (Today)</h6>
+            <canvas id="paymentChart" height="200"></canvas>
+        </div>
+    </div>
+
+</div>
+
+<div class="card shadow p-3">
+    <h6>Recent Bills</h6>
+    <table class="table table-sm">
+        <thead>
+        <tr>
+            <th>Bill #</th>
+            <th>Table / Type</th>
+            <th>Total</th>
+            <th>Status</th>
+            <th>Time</th>
+            <th></th>
+        </tr>
+        </thead>
+        <tbody>
+        {% for bill in recent_bills %}
+        <tr>
+            <td>{{ bill.bill_number }}</td>
+            <td>
+                {% if bill.takeaway %}Take Away{% elif bill.table %}Table {{ bill.table.table_number }}{% else %}—{% endif %}
+            </td>
+            <td>₹ {{ bill.grand_total }}</td>
+            <td>
+                {% if bill.payment_status == "PAID" %}
+                <span class="badge bg-success">PAID</span>
+                {% else %}
+                <span class="badge bg-danger">PENDING</span>
+                {% endif %}
+            </td>
+            <td>{{ bill.created_at|date:"d M, H:i" }}</td>
+            <td><a href="{% url 'bill_detail' bill.bill_number %}" class="btn btn-sm btn-primary">View</a></td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6" class="text-center">No bills yet.</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+{{ payment_labels|json_script:"payment-labels" }}
+{{ payment_values|json_script:"payment-values" }}
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+
+    const paymentLabels = JSON.parse(document.getElementById("payment-labels").textContent);
+    const paymentValues = JSON.parse(document.getElementById("payment-values").textContent);
+
+    new Chart(document.getElementById("paymentChart"), {
+        type: "pie",
+        data: {
+            labels: paymentLabels,
+            datasets: [{
+                data: paymentValues,
+                backgroundColor: ["#198754", "#0d6efd", "#ffc107"]
+            }]
+        }
+    });
+
+</script>
+
+{% endblock %}

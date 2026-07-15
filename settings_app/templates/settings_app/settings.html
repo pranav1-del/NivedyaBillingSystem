@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<h3>Restaurant Settings</h3>
+
+<div class="card shadow p-4" style="max-width:500px;">
+
+    <form method="POST" enctype="multipart/form-data">
+        {% csrf_token %}
+
+        <div class="mb-3">
+            <label class="form-label">Restaurant Name</label>
+            {{ form.restaurant_name }}
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">Logo</label>
+            {{ form.logo }}
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">Address</label>
+            {{ form.address }}
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">Phone</label>
+            {{ form.phone }}
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">GST %</label>
+            {{ form.gst_percent }}
+        </div>
+
+        <button type="submit" class="btn btn-success w-100">Save</button>
+
+    </form>
+
+</div>
+
+{% endblock %}

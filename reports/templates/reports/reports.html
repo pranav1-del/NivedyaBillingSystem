@@ -1,0 +1,141 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<div class="row mb-3">
+    <div class="col">
+        <h3>📊 Reports</h3>
+        <p class="text-muted mb-0">
+            {{ today|date:"d M Y" }} &nbsp;|&nbsp; {{ day_name }} &nbsp;|&nbsp; {{ month_name }}
+        </p>
+    </div>
+</div>
+
+<div class="row mb-4">
+    <div class="col-md-6">
+        <div class="card shadow p-3">
+            <h6 class="text-muted">Today's Sale</h6>
+            <h3 class="text-success">₹ {{ todays_sale }}</h3>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card shadow p-3">
+            <h6 class="text-muted">Total Revenue This Month</h6>
+            <h3 class="text-success">₹ {{ total_revenue_month }}</h3>
+        </div>
+    </div>
+</div>
+
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card shadow p-3">
+            <h6>Today's Sale Summary</h6>
+            <table class="table table-sm text-center mb-0">
+                <thead>
+                <tr>
+                    <th>Total Sale</th>
+                    <th>Cash Sale</th>
+                    <th>UPI Sale</th>
+                    <th>Card Sale</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr>
+                    <td class="fw-bold text-success">₹ {{ todays_sale }}</td>
+                    <td>₹ {{ today_payment_values.0 }}</td>
+                    <td>₹ {{ today_payment_values.1 }}</td>
+                    <td>₹ {{ today_payment_values.2 }}</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div class="row mb-4">
+    <div class="col-md-6">
+        <div class="card shadow p-3">
+            <h6 class="text-center">Payment Method — Today</h6>
+            <canvas id="todayPaymentChart" height="220"></canvas>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card shadow p-3">
+            <h6 class="text-center">Payment Method — This Month</h6>
+            <canvas id="monthPaymentChart" height="220"></canvas>
+        </div>
+    </div>
+</div>
+
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card shadow p-3">
+            <h6 class="text-center">Sales This Month</h6>
+            <canvas id="monthlySalesChart" height="100"></canvas>
+        </div>
+    </div>
+</div>
+
+{{ today_payment_labels|json_script:"today-payment-labels" }}
+{{ today_payment_values|json_script:"today-payment-values" }}
+{{ month_payment_labels|json_script:"month-payment-labels" }}
+{{ month_payment_values|json_script:"month-payment-values" }}
+{{ line_labels|json_script:"line-labels" }}
+{{ line_values|json_script:"line-values" }}
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+<script>
+
+    const todayPaymentLabels = JSON.parse(document.getElementById("today-payment-labels").textContent);
+    const todayPaymentValues = JSON.parse(document.getElementById("today-payment-values").textContent);
+    const monthPaymentLabels = JSON.parse(document.getElementById("month-payment-labels").textContent);
+    const monthPaymentValues = JSON.parse(document.getElementById("month-payment-values").textContent);
+    const lineLabels = JSON.parse(document.getElementById("line-labels").textContent);
+    const lineValues = JSON.parse(document.getElementById("line-values").textContent);
+
+    new Chart(document.getElementById("todayPaymentChart"), {
+        type: "pie",
+        data: {
+            labels: todayPaymentLabels,
+            datasets: [{
+                data: todayPaymentValues,
+                backgroundColor: ["#198754", "#0d6efd", "#ffc107"]
+            }]
+        }
+    });
+
+    new Chart(document.getElementById("monthPaymentChart"), {
+        type: "pie",
+        data: {
+            labels: monthPaymentLabels,
+            datasets: [{
+                data: monthPaymentValues,
+                backgroundColor: ["#198754", "#0d6efd", "#ffc107"]
+            }]
+        }
+    });
+
+    new Chart(document.getElementById("monthlySalesChart"), {
+        type: "line",
+        data: {
+            labels: lineLabels,
+            datasets: [{
+                label: "Daily Sales (₹)",
+                data: lineValues,
+                borderColor: "#198754",
+                backgroundColor: "rgba(25,135,84,0.15)",
+                fill: true,
+                tension: 0.3
+            }]
+        },
+        options: {
+            scales: {
+                y: { beginAtZero: true }
+            }
+        }
+    });
+
+</script>
+
+{% endblock %}

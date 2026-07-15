@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<div class="card shadow mx-auto" style="max-width: 500px;">
+
+    <div class="card-header bg-success text-white text-center">
+        <h4>{{ restaurant_name }}</h4>
+        <small>Bill Receipt</small>
+    </div>
+
+    <div class="card-body">
+
+        <p>
+            <strong>Bill No:</strong> {{ bill.bill_number }}<br>
+            <strong>Date:</strong> {{ bill.created_at }}<br>
+            {% if bill.takeaway %}
+                <strong>Type:</strong> Take Away
+            {% elif bill.table %}
+                <strong>Table:</strong> {{ bill.table.table_number }}
+            {% endif %}
+        </p>
+
+        <hr>
+
+        <table class="table table-sm">
+            <thead>
+            <tr>
+                <th>Item</th>
+                <th>Qty</th>
+                <th>Price</th>
+                <th>Total</th>
+            </tr>
+            </thead>
+            <tbody>
+            {% for bill_item in bill.items.all %}
+            <tr>
+                <td>{{ bill_item.item.name|default:"Deleted Item" }}</td>
+                <td>{{ bill_item.quantity }}</td>
+                <td>₹ {{ bill_item.price }}</td>
+                <td>₹ {{ bill_item.total }}</td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+
+        <hr>
+
+        <p>
+            Subtotal: ₹ {{ bill.subtotal }}<br>
+            GST: ₹ {{ bill.gst }}<br>
+            Discount: ₹ {{ bill.discount }}<br>
+            <strong>Grand Total: ₹ {{ bill.grand_total }}</strong>
+        </p>
+
+        <hr>
+
+        <p>
+            Cash: ₹ {{ bill.cash_amount }}<br>
+            UPI: ₹ {{ bill.upi_amount }}<br>
+            Card: ₹ {{ bill.card_amount }}<br>
+            Total Paid: ₹ {{ bill.total_paid }}<br>
+            Balance: ₹ {{ bill.balance }}<br>
+            Change: ₹ {{ bill.change }}
+        </p>
+
+        <p class="text-center">
+            {% if bill.payment_status == "PAID" %}
+            <span class="badge bg-success">PAID</span>
+            {% else %}
+            <span class="badge bg-danger">PENDING</span>
+            {% endif %}
+            {% if bill.printed %}
+            <span class="badge bg-secondary">Printed</span>
+            {% endif %}
+        </p>
+
+        {% if bill.payment_status == "PENDING" %}
+        <hr>
+
+        <h5 class="text-center text-danger">Settle Remaining Balance: ₹ {{ bill.balance }}</h5>
+
+        <form method="POST" action="{% url 'settle_bill' bill.bill_number %}">
+            {% csrf_token %}
+
+            <label>Cash Amount</label>
+            <input type="number" step="0.01" name="cash_amount" class="form-control" value="0" min="0">
+
+            <label class="mt-2">UPI Amount</label>
+            <input type="number" step="0.01" name="upi_amount" class="form-control" value="0" min="0">
+
+            <label class="mt-2">Card Amount</label>
+            <input type="number" step="0.01" name="card_amount" class="form-control" value="0" min="0">
+
+            <button type="submit" class="btn btn-danger w-100 mt-3">
+                💳 Record Payment
+            </button>
+        </form>
+        {% endif %}
+
+        <a href="{% url 'bill_print' bill.bill_number %}" class="btn btn-dark w-100 mt-2">
+            🖨 View / Print Receipt
+        </a>
+
+        <a href="{% url 'pos' %}" class="btn btn-success w-100 mt-2">
+            Back to POS
+        </a>
+
+    </div>
+
+</div>
+
+{% endblock %}

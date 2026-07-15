@@ -1,0 +1,310 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<div class="row">
+
+    <!-- LEFT SIDE -->
+    <div class="col-md-8">
+
+        <h4>Select Table</h4>
+        {% if takeaway %}
+        <div class="alert alert-warning">
+            Take Away Order
+        </div>
+        {% elif selected_table %}
+        <div class="alert alert-success">
+            Selected Table: {{ selected_table.table_number }}
+        </div>
+        {% else %}
+        <div class="alert alert-danger">
+            Please Select a Table or Take Away
+        </div>
+        {% endif %}
+
+        <div class="mb-3">
+
+            {% for table in tables %}
+            <a href="{% url 'select_table' table.id %}"
+               class="btn
+               {% if selected_table and selected_table.id == table.id %}
+                   btn-danger
+               {% elif table in occupied_tables %}
+                   btn-warning
+               {% else %}
+                   btn-success
+               {% endif %}
+               m-1">
+                Table {{ table.table_number }}
+            </a>
+            {% endfor %}
+
+            <a href="{% url 'select_takeaway' %}"
+               class="btn {% if takeaway %}btn-danger{% else %}btn-warning{% endif %} m-1">
+                Take Away
+            </a>
+
+        </div>
+
+        <hr>
+
+        <h4>Categories</h4>
+
+        <div class="mb-3">
+
+            <a href="{% url 'pos' %}"
+               class="btn {% if not selected_category %}btn-danger{% else %}btn-secondary{% endif %} m-1">
+                All
+            </a>
+            {% for category in categories %}
+            <a href="{% url 'pos' %}?category={{ category.id }}"
+               class="btn {% if selected_category == category.id|stringformat:'s' %}btn-danger{% else %}btn-primary{% endif %} m-1">
+                {{ category.name }}
+            </a>
+            {% endfor %}
+
+        </div>
+
+        <hr>
+        <form method="GET" class="mb-3">
+
+            {% if selected_category %}
+            <input type="hidden" name="category" value="{{ selected_category }}">
+            {% endif %}
+
+            <div class="input-group">
+
+                <input
+                    type="text"
+                    name="search"
+                    class="form-control"
+                    placeholder="Search menu item..."
+                    value="{{ search|default:'' }}">
+
+                <button class="btn btn-success" type="submit">
+                    Search
+                </button>
+
+            </div>
+
+        </form>
+        <h4>Menu Items</h4>
+
+        <div class="row">
+
+            {% for item in items %}
+            <div class="col-md-4">
+
+                <div class="card shadow mb-3">
+
+                    {% if item.image %}
+                    <img src="{{ item.image.url }}" class="card-img-top" height="180">
+                    {% endif %}
+
+                    <div class="card-body text-center">
+
+                        <h5>{{ item.name }}</h5>
+
+                        <h6>₹ {{ item.price }}</h6>
+
+                        <a href="{% url 'add_to_cart' item.id %}" class="btn btn-success w-100">
+                            Add
+                        </a>
+
+                    </div>
+
+                </div>
+
+            </div>
+            {% endfor %}
+
+        </div>
+
+    </div>
+
+    <!-- RIGHT SIDE -->
+
+    <div class="col-md-4">
+
+        <div class="card shadow">
+
+            <div class="card-header bg-success text-white">
+                <h4>Current Bill</h4>
+            </div>
+
+            <div class="card-body">
+
+                <table class="table">
+
+                    <thead>
+                    <tr>
+                        <th>Item</th>
+                        <th>Qty</th>
+                        <th>Total</th>
+                    </tr>
+                    </thead>
+
+                    <tbody>
+
+                    {% for cart_item in cart %}
+                    <tr>
+
+                        <td>{{ cart_item.item.name }}</td>
+
+                        <td>
+                            <a href="{% url 'decrease_quantity' cart_item.id %}"
+                               class="btn btn-danger btn-sm">
+                               -
+                            </a>
+
+                            <strong>{{ cart_item.quantity }}</strong>
+
+                            <a href="{% url 'increase_quantity' cart_item.id %}"
+                               class="btn btn-success btn-sm">
+                               +
+                            </a>
+
+                            <a href="{% url 'remove_item' cart_item.id %}"
+                               class="btn btn-dark btn-sm"
+                               title="Remove Item">
+                               🗑
+                            </a>
+                        </td>
+
+                        <td>₹ {{ cart_item.total }}</td>
+
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="3" class="text-center">
+                            No Items Added
+                        </td>
+                    </tr>
+                    {% endfor %}
+
+                    </tbody>
+
+                </table>
+
+                <hr>
+
+                <h5>Subtotal : ₹ {{ subtotal }}</h5>
+
+                {% if gst_percent %}
+                <h6 class="text-muted">GST ({{ gst_percent }}%) : ₹ {{ gst }}</h6>
+                {% endif %}
+
+                <hr>
+
+                <h4>Total : ₹ {{ grand_total }}</h4>
+
+                <hr>
+
+                <h5 class="text-center">Payment</h5>
+
+                <form method="POST" action="{% url 'generate_bill' %}">
+                    {% csrf_token %}
+
+                    <label>Cash Amount</label>
+                    <input
+                        type="number"
+                        step="0.01"
+                        name="cash_amount"
+                        id="cash"
+                        class="form-control payment"
+                        value="0"
+                        min="0">
+
+                    <label class="mt-2">UPI Amount</label>
+                    <input
+                        type="number"
+                        step="0.01"
+                        name="upi_amount"
+                        id="upi"
+                        class="form-control payment"
+                        value="0"
+                        min="0">
+
+                    <label class="mt-2">Card Amount</label>
+                    <input
+                        type="number"
+                        step="0.01"
+                        name="card_amount"
+                        id="card"
+                        class="form-control payment"
+                        value="0"
+                        min="0">
+
+                    <hr>
+
+                    <div id="payment-summary">
+                        <h6>Total Paid :
+                            ₹ <span id="paid">0.00</span>
+                        </h6>
+
+                        <h6 class="text-danger">
+                            Balance :
+                            ₹ <span id="balance">{{ grand_total }}</span>
+                        </h6>
+
+                        <h6 class="text-success">
+                            Change :
+                            ₹ <span id="change">0.00</span>
+                        </h6>
+                    </div>
+
+                    {% if cart %}
+                    <button type="submit" class="btn btn-success w-100 mt-3">
+                        🧾 Generate Bill
+                    </button>
+                    {% else %}
+                    <button type="button" class="btn btn-secondary w-100 mt-3" disabled>
+                        🧾 Generate Bill
+                    </button>
+                    {% endif %}
+
+                </form>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+<script>
+
+    const total = {{ grand_total|default:0 }};
+
+    function calculatePayment(){
+
+        let cash = parseFloat(document.getElementById("cash").value) || 0;
+        let upi = parseFloat(document.getElementById("upi").value) || 0;
+        let card = parseFloat(document.getElementById("card").value) || 0;
+
+        let paid = cash + upi + card;
+
+        let balance = Math.max(total - paid, 0);
+
+        let change = Math.max(paid - total, 0);
+
+        document.getElementById("paid").innerHTML = paid.toFixed(2);
+
+        document.getElementById("balance").innerHTML = balance.toFixed(2);
+
+        document.getElementById("change").innerHTML = change.toFixed(2);
+
+    }
+
+    document.querySelectorAll(".payment").forEach(function(input){
+
+        input.addEventListener("input", calculatePayment);
+
+    });
+
+    calculatePayment();
+
+</script>
+
+{% endblock %}
