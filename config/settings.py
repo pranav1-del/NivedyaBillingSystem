@@ -6,9 +6,15 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 SECRET_KEY = "django-insecure-CHANGE-ME-BEFORE-DEPLOYMENT"
 
 # SECURITY WARNING: don't run with debug turned on in production.
-DEBUG = True
+import os
 
-ALLOWED_HOSTS = ["*"]
+DEBUG = False
+
+ALLOWED_HOSTS = [
+    "localhost",
+    "127.0.0.1",
+    ".onrender.com",
+]
 
 INSTALLED_APPS = [
     "django.contrib.admin",
@@ -30,6 +36,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
@@ -105,3 +112,4 @@ THERMAL_PRINTER = {
     "USB_PRODUCT_ID": 0x0202,      # only used if CONNECTION == "usb"
     "FILE_PATH": "/dev/usb/lp0",   # only used if CONNECTION == "file"
 }
+STATICFILES_STORAGE = "whitenoise.storage.CompressedManifestStaticFilesStorage"

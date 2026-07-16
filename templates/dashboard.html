@@ -85,7 +85,9 @@
     <div class="col-md-6">
         <div class="card shadow p-3">
             <h6 class="text-center">Payment Method (Today)</h6>
-            <canvas id="paymentChart" height="200"></canvas>
+            <div style="position:relative; height:280px;">
+                <canvas id="paymentChart"></canvas>
+            </div>
         </div>
     </div>
 
@@ -146,6 +148,9 @@
                 data: paymentValues,
                 backgroundColor: ["#198754", "#0d6efd", "#ffc107"]
             }]
+        },
+        options: {
+            maintainAspectRatio: false
         }
     });
 
